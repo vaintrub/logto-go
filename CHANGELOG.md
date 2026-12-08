@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.0](https://github.com/vaintrub/logto-go/compare/v1.1.7...v1.2.0) (2026-12-08)
+
+
+### Features
+
+* filter organization members by role and query ([7920608](https://github.com/vaintrub/logto-go/commit/7920608f1341335b22a38289dd53f1973404374b))
+* filter organization members by role and query ([ec5ec6b](https://github.com/vaintrub/logto-go/commit/ec5ec6bc9195802c8d305d1cf583d84547b40a71))
+
 ## [1.1.7](https://github.com/vaintrub/logto-go/compare/v1.1.6...v1.1.7) (2026-04-02)
 
 
