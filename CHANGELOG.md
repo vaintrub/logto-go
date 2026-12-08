@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.0](https://github.com/vaintrub/logto-go/compare/v1.2.0...v1.3.0) (2026-12-08)
+
+
+### Features
+
+* update Logto Docker image to version 1.47.0 ([c212146](https://github.com/vaintrub/logto-go/commit/c212146d7557c10548e80484a1cb83dfdf41c141))
+* update Logto Docker image to version 1.47.0 ([d6da8d9](https://github.com/vaintrub/logto-go/commit/d6da8d93bc8731c2efeaeec33f4ed9a00bfb14f7))
+
 ## [1.2.0](https://github.com/vaintrub/logto-go/compare/v1.1.7...v1.2.0) (2026-12-08)
 
 
