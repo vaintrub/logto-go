@@ -252,6 +252,74 @@ func TestListOrganizationMembersWithRoles(t *testing.T) {
 	assert.Equal(t, roleID, member.Roles[0].ID)
 }
 
+// TestListOrganizationMembersWithFilter tests filtering organization members by organization role
+func TestListOrganizationMembersWithFilter(t *testing.T) {
+	ctx := context.Background()
+
+	createdOrg, err := testClient.CreateOrganization(ctx, models.OrganizationCreate{
+		Name: fmt.Sprintf("MemberFilter Org %d", time.Now().UnixNano()),
+	})
+	require.NoError(t, err)
+	orgID := createdOrg.ID
+	t.Cleanup(func() {
+		if err := testClient.DeleteOrganization(context.Background(), orgID); err != nil {
+			t.Logf("cleanup: failed to delete organization %s: %v", orgID, err)
+		}
+	})
+
+	createRole := func(prefix string) string {
+		role, err := testClient.CreateOrganizationRole(ctx, models.OrganizationRoleCreate{
+			Name: fmt.Sprintf("%s-%d", prefix, time.Now().UnixNano()),
+		})
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			if err := testClient.DeleteOrganizationRole(context.Background(), role.ID); err != nil {
+				t.Logf("cleanup: failed to delete organization role %s: %v", role.ID, err)
+			}
+		})
+		return role.ID
+	}
+	wantedRoleID := createRole("filter-wanted")
+	otherRoleID := createRole("filter-other")
+
+	addMember := func(prefix, roleID string) string {
+		user, err := testClient.CreateUser(ctx, models.UserCreate{
+			Username: fmt.Sprintf("%s_%d", prefix, time.Now().UnixNano()),
+			Password: "Password123!",
+		})
+		require.NoError(t, err)
+		require.NoError(t, testClient.AddUserToOrganization(ctx, orgID, user.ID, []string{roleID}))
+		return user.ID
+	}
+	wantedIDs := []string{addMember("filterwanted1", wantedRoleID), addMember("filterwanted2", wantedRoleID)}
+	otherID := addMember("filterother", otherRoleID)
+
+	t.Run("by organization role", func(t *testing.T) {
+		iter := testClient.ListOrganizationMembersWithFilter(orgID, client.ListOrganizationMembersRequest{
+			IteratorConfig:     client.IteratorConfig{PageSize: 1},
+			OrganizationRoleID: wantedRoleID,
+		})
+		members, err := iter.Collect(ctx)
+		require.NoError(t, err)
+
+		var gotIDs []string
+		for _, m := range members {
+			gotIDs = append(gotIDs, m.User.ID)
+			require.Len(t, m.Roles, 1)
+			assert.Equal(t, wantedRoleID, m.Roles[0].ID)
+		}
+		assert.ElementsMatch(t, wantedIDs, gotIDs, "only members with the wanted role, across pages")
+		assert.NotContains(t, gotIDs, otherID)
+		assert.Equal(t, len(wantedIDs), iter.Total(), "total counts filtered members")
+	})
+
+	t.Run("without filters returns all members", func(t *testing.T) {
+		members, err := testClient.ListOrganizationMembersWithFilter(orgID, client.ListOrganizationMembersRequest{}).Collect(ctx)
+		require.NoError(t, err)
+		assert.Len(t, members, len(wantedIDs)+1)
+	})
+}
+
 // TestGetUserScopesInOrganization tests getting user scopes in an organization
 func TestGetUserScopesInOrganization(t *testing.T) {
 	ctx := context.Background()

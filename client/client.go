@@ -55,6 +55,7 @@ type Client interface {
 
 	// Organization Members (GET/POST/DELETE /organizations/{id}/users/*)
 	ListOrganizationMembers(orgID string, config IteratorConfig) *Iterator[models.OrganizationMember]
+	ListOrganizationMembersWithFilter(orgID string, request ListOrganizationMembersRequest) *Iterator[models.OrganizationMember]
 	AddUserToOrganization(ctx context.Context, orgID, userID string, roleIDs []string) error
 	AddUsersToOrganization(ctx context.Context, orgID string, userIDs []string) error // Batch add
 	RemoveUserFromOrganization(ctx context.Context, orgID, userID string) error
