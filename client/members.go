@@ -10,27 +10,51 @@ import (
 	"github.com/vaintrub/logto-go/models"
 )
 
+// ListOrganizationMembersRequest defines parameters for listing organization members with filtering options.
+type ListOrganizationMembersRequest struct {
+	IteratorConfig
+	Q                  string
+	OrganizationRoleID string
+	RoleID             string
+}
+
 // ListOrganizationMembers returns an iterator for all members of an organization with their roles.
 func (a *Adapter) ListOrganizationMembers(orgID string, config IteratorConfig) *Iterator[models.OrganizationMember] {
+	return a.ListOrganizationMembersWithFilter(orgID, ListOrganizationMembersRequest{IteratorConfig: config})
+}
+
+// ListOrganizationMembersWithFilter returns an iterator for organization members matching the request filters.
+func (a *Adapter) ListOrganizationMembersWithFilter(orgID string, request ListOrganizationMembersRequest) *Iterator[models.OrganizationMember] {
 	fetcher := func(ctx context.Context, page, pageSize int) (PageResult[models.OrganizationMember], error) {
 		if orgID == "" {
 			return PageResult[models.OrganizationMember]{}, &ValidationError{Field: "orgID", Message: "cannot be empty"}
 		}
-		return a.listOrganizationMembersPaginated(ctx, orgID, page, pageSize)
+		return a.listOrganizationMembersPaginated(ctx, orgID, request, page, pageSize)
 	}
-	return NewIterator(fetcher, config)
+	return NewIterator(fetcher, request.IteratorConfig)
 }
 
 // listOrganizationMembersPaginated returns organization members with pagination support
-func (a *Adapter) listOrganizationMembersPaginated(ctx context.Context, orgID string, page, pageSize int) (PageResult[models.OrganizationMember], error) {
+func (a *Adapter) listOrganizationMembersPaginated(ctx context.Context, orgID string, request ListOrganizationMembersRequest, page, pageSize int) (PageResult[models.OrganizationMember], error) {
+	query := url.Values{
+		"page":      {fmt.Sprintf("%d", page)},
+		"page_size": {fmt.Sprintf("%d", pageSize)},
+	}
+	if request.Q != "" {
+		query.Set("q", request.Q)
+	}
+	if request.OrganizationRoleID != "" {
+		query.Set("organizationRoleId", request.OrganizationRoleID)
+	}
+	if request.RoleID != "" {
+		query.Set("roleId", request.RoleID)
+	}
+
 	result, err := a.doRequestFull(ctx, requestConfig{
 		method:     http.MethodGet,
 		path:       "/api/organizations/%s/users",
 		pathParams: []string{orgID},
-		query: url.Values{
-			"page":      {fmt.Sprintf("%d", page)},
-			"page_size": {fmt.Sprintf("%d", pageSize)},
-		},
+		query:      query,
 	})
 	if err != nil {
 		return PageResult[models.OrganizationMember]{}, err
